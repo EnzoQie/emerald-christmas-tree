@@ -3,7 +3,7 @@
  */
 import { STATE } from '../config.js?v=12';
 
-const FIXED_BGM_SRC = './assets/music/christmas-bgm.mp3';
+const FIXED_BGM_SRC = './assets/music/christmas-bgm.mp3?v=2';
 const CHIMES = {
     bloom:    { notes: [72, 76, 79, 84, 88], dur: 1.9, vol: 0.14, step: 0.065 },
     expand:   { notes: [67, 71, 74, 79],     dur: 1.2, vol: 0.12, step: 0.045 },
