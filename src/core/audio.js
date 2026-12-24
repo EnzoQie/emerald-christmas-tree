@@ -1,9 +1,8 @@
 /**
- * 双引擎高可靠音频系统：
- *   1. DOM <audio preload="auto"> 在拆礼物界面即预缓冲，点击瞬间零延迟起播
- *   2. 自动监听 canplay + 持续手势重试（未真正出声前绝不提前移除监听）
- *   3. 若 <audio> 因浏览器策略/MIME/Range 受限未能出声，自动无缝回落 Web Audio decodeAudioData 循环播放
- *   4. 保留全部交互风铃音效（兼容无头 Node 测试环境）
+ * 极简稳健音频引擎：
+ *   - 单一 <audio> 主通道（fast-start AAC 1.9MB），绝不启动并发重复下载或后台定时器误暂停
+ *   - 仅在 <audio> 触发致命 error 事件时才回落 Web Audio decodeAudioData
+ *   - 持续保留手势/微信/断流恢复监听 + 完整保留 Web Audio 交互风铃音效（兼容无头 Node 测试）
  */
 import { STATE } from '../config.js';
 
@@ -18,7 +17,31 @@ const CHIMES = {
 };
 
 let ctx = null, masterGain = null, bgmGain = null, onAudioStateCb = null;
-let bgmEl = null, fallbackBuffer = null, fallbackSource = null, fallbackLoading = false, stallTimer = null;
+let bgmEl = null, fallbackBuffer = null, fallbackSource = null, fallbackLoading = false;
+
+function bindMediaEvents(el) {
+    const resumeIfWanted = () => {
+        if (STATE.audioEnabled && !fallbackSource && el.paused) {
+            el.play().catch(() => {});
+        }
+    };
+    el.addEventListener('canplay', resumeIfWanted);
+    el.addEventListener('stalled', () => {
+        // 弱网短暂断流时不暂停、不重建，等数据续上自动恢复
+        if (STATE.audioEnabled && !fallbackSource && el.paused && el.readyState >= 2) {
+            el.play().catch(() => {});
+        }
+    });
+    el.addEventListener('ended', () => {
+        if (STATE.audioEnabled && !fallbackSource) {
+            el.currentTime = 0;
+            el.play().catch(() => {});
+        }
+    });
+    el.addEventListener('error', () => {
+        if (STATE.audioEnabled && el.error) startWebAudioFallback();
+    });
+}
 
 function getBgmElement() {
     if (bgmEl) return bgmEl;
@@ -26,20 +49,18 @@ function getBgmElement() {
         const el = document.getElementById('bgm-audio');
         if (el) {
             el.loop = true; el.volume = 0.72;
-            el.addEventListener('canplay', () => { if (STATE.audioEnabled && !isBgmPlaying()) tryPlayHtmlAudio(); });
-            el.addEventListener('error', () => { if (STATE.audioEnabled) startWebAudioFallback(); });
+            bindMediaEvents(el);
             bgmEl = el;
             return bgmEl;
         }
     }
     if (typeof Audio !== 'undefined') {
         const a = Object.assign(new Audio(FIXED_BGM_SRC), { loop: true, volume: 0.72, preload: 'metadata' });
-        a.addEventListener('canplay', () => { if (STATE.audioEnabled && !isBgmPlaying()) tryPlayHtmlAudio(); });
-        a.addEventListener('error', () => { if (STATE.audioEnabled) startWebAudioFallback(); });
+        bindMediaEvents(a);
         bgmEl = a;
         return bgmEl;
     }
-    bgmEl = { loop: true, volume: 0.72, paused: true, currentTime: 0, src: FIXED_BGM_SRC, play: async () => {}, pause: () => {}, load: () => {} };
+    bgmEl = { loop: true, volume: 0.72, paused: true, ended: false, currentTime: 0, readyState: 0, error: null, src: FIXED_BGM_SRC, play: async () => {}, pause: () => {} };
     return bgmEl;
 }
 
@@ -62,14 +83,7 @@ function ensureContext() {
     return ctx;
 }
 
-function isBgmPlaying() {
-    if (fallbackSource) return true;
-    const el = getBgmElement();
-    return Boolean(el && !el.paused && !el.ended);
-}
-
 function stopFallback() {
-    clearTimeout(stallTimer); stallTimer = null;
     if (fallbackSource) {
         try { fallbackSource.stop(); } catch {}
         try { fallbackSource.disconnect(); } catch {}
@@ -86,13 +100,9 @@ async function startWebAudioFallback() {
         if (!fallbackBuffer) {
             const resp = await fetch(FIXED_BGM_SRC);
             if (!resp.ok) return;
-            const buf = await resp.arrayBuffer();
-            fallbackBuffer = await audio.decodeAudioData(buf);
+            fallbackBuffer = await audio.decodeAudioData(await resp.arrayBuffer());
         }
         if (!STATE.audioEnabled) return;
-        const el = getBgmElement();
-        if (el && !el.paused && el.currentTime > 0.1) return; // HTML audio already playing
-        el?.pause();
         if (audio.state === 'suspended') await audio.resume().catch(() => {});
         const src = audio.createBufferSource();
         src.buffer = fallbackBuffer;
@@ -107,35 +117,29 @@ async function startWebAudioFallback() {
     }
 }
 
-function tryPlayHtmlAudio() {
+function playBgmNow() {
     if (!STATE.audioEnabled || fallbackSource) return;
     const el = getBgmElement();
     if (!el.src) el.src = FIXED_BGM_SRC;
-    const startT = el.currentTime || 0;
+    if (el.error) { startWebAudioFallback(); return; }
+    if (!el.paused && !el.ended) return;
     const p = el.play();
     if (p && typeof p.catch === 'function') {
-        p.catch(() => {
-            if (STATE.audioEnabled) startWebAudioFallback();
+        p.catch((err) => {
+            if (err?.name === 'NotSupportedError' && STATE.audioEnabled) startWebAudioFallback();
         });
     }
-    clearTimeout(stallTimer);
-    stallTimer = setTimeout(() => {
-        if (STATE.audioEnabled && !fallbackSource && (el.paused || el.currentTime <= startT + 0.02)) {
-            startWebAudioFallback();
-        }
-    }, 1800);
 }
 
 export function setAudioStateCallback(cb) { onAudioStateCb = cb; }
 
 export function unlockAudioOnFirstGesture() {
     if (typeof document === 'undefined') return;
-    // 3D 引擎就绪后再轻量预载音频元数据，绝不抢占首屏 JS 带宽
     const el = getBgmElement();
-    if (el && el.preload === 'none') { el.preload = 'metadata'; }
+    if (el && el.preload === 'none') el.preload = 'metadata';
     const resume = () => {
         if (ctx?.state === 'suspended') ctx.resume().catch(() => {});
-        if (STATE.audioEnabled && !isBgmPlaying()) tryPlayHtmlAudio();
+        if (STATE.audioEnabled && !fallbackSource && el.paused) playBgmNow();
     };
     document.addEventListener('pointerdown', resume, { passive: true });
     document.addEventListener('touchstart', resume, { passive: true });
@@ -172,7 +176,7 @@ export function setAudioEnabled(enabled) {
     STATE.audioEnabled = Boolean(enabled);
     if (STATE.audioEnabled) {
         ensureContext();
-        tryPlayHtmlAudio();
+        playBgmNow();
         playChime('sparkle');
     } else {
         stopFallback();

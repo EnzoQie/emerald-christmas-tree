@@ -2,7 +2,7 @@
  * MediaPipe 4 大核心手势引擎（全离线 vendor 模型 · 零堆分配分类器 · 捏住放大/松开收回状态机）
  */
 import { CONFIG, STATE } from '../config.js';
-import { stepActivePhoto, getPhotoCount, getActivePhotoMeta } from '../scene/photos.js';
+import { stepActivePhoto, getPhotoCount, getActivePhotoMeta, waitForPhotos } from '../scene/photos.js';
 import { playChime } from './audio.js';
 
 const WASM_PATH = './vendor/mediapipe/wasm';
@@ -16,12 +16,13 @@ const IS_MOBILE = typeof window !== 'undefined' && (
 const CAM_LABELS = {
     idle: '手势未开启',
     requesting: '摄像头连接中…',
+    'loading-model': '摄像头已就绪 · 正在载入手势模型…',
     live: '摄像头已连接 · 伸手控树',
     denied: '权限被拒：请在地址栏允许摄像头',
     busy: '摄像头被其他页面占用（4秒后自动重试）',
     'no-device': '未检测到可用摄像头',
     ended: '摄像头已断开，请点击重试',
-    error: '摄像头异常，请点击重试',
+    error: '模型加载失败，请点击重试',
 };
 
 const ERR_MAP = {
@@ -41,7 +42,7 @@ function updateCamState(nextState, extra = '') {
     const base = CAM_LABELS[nextState] || nextState;
     callbacks.onStatus(extra ? `${base} (${extra})` : base);
     callbacks.onCameraState({
-        on: nextState === 'live',
+        on: nextState === 'live' || nextState === 'loading-model',
         visible: nextState !== 'idle',
         state: nextState,
         canRetry: nextState === 'denied' || nextState === 'busy' || nextState === 'ended' || nextState === 'error',
@@ -50,13 +51,17 @@ function updateCamState(nextState, extra = '') {
 
 async function ensureModelLoaded() {
     if (handLandmarker) return true;
-    const mpUrl = new URL('./vendor/mediapipe/vision_bundle.mjs', typeof document !== 'undefined' ? document.baseURI : import.meta.url).href;
-    const MP = await import(mpUrl);
-    const vision = await MP.FilesetResolver.forVisionTasks(WASM_PATH);
-    const make = (delegate) => ({ baseOptions: { modelAssetPath: MODEL_PATH, delegate }, runningMode: 'VIDEO', numHands: 1 });
-    try { handLandmarker = await MP.HandLandmarker.createFromOptions(vision, make('GPU')); }
-    catch { handLandmarker = await MP.HandLandmarker.createFromOptions(vision, make('CPU')); }
-    return true;
+    const loadTask = (async () => {
+        const mpUrl = new URL('./vendor/mediapipe/vision_bundle.js', typeof document !== 'undefined' ? document.baseURI : import.meta.url).href;
+        const MP = await import(mpUrl);
+        const vision = await MP.FilesetResolver.forVisionTasks(WASM_PATH);
+        const make = (delegate) => ({ baseOptions: { modelAssetPath: MODEL_PATH, delegate }, runningMode: 'VIDEO', numHands: 1 });
+        try { handLandmarker = await MP.HandLandmarker.createFromOptions(vision, make('GPU')); }
+        catch { handLandmarker = await MP.HandLandmarker.createFromOptions(vision, make('CPU')); }
+        return true;
+    })();
+    const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('模型下载超时，请点重试')), 90000));
+    return Promise.race([loadTask, timeout]);
 }
 
 function d2(a, b) {
@@ -231,16 +236,24 @@ export async function initGestures() {
         await video.play().catch(() => {});
         stream.getVideoTracks()[0]?.addEventListener('ended', () => { running = false; STATE.cameraEnabled = false; updateCamState('ended'); });
 
-        callbacks.onStatus('正在加载本地手势模型…');
+        // 立刻点亮摄像头画面（不再黑屏等待），等轻量照片先加载完再拉取 16MB 手势模型，避免抢占照片与 BGM 带宽
+        STATE.cameraEnabled = true;
+        updateCamState('loading-model');
+        await waitForPhotos(2200);
+        if (!STATE.cameraEnabled) return false;
         await ensureModelLoaded();
-        STATE.cameraEnabled = true; running = true;
+        if (!STATE.cameraEnabled) return false;
+
+        running = true;
         tracker.reset({ releaseMemory: false });
         updateCamState('live');
         predictLoop();
         return true;
     } catch (err) {
+        STATE.cameraEnabled = false;
+        stopStreamOnly();
         const next = ERR_MAP[err?.name] || 'error';
-        updateCamState(next, next === 'error' ? err?.name || '模型或设备异常' : '');
+        updateCamState(next, next === 'error' ? err?.message || err?.name || '模型或设备异常' : '');
         if (next === 'busy') busyRetryTimer = setTimeout(() => { if (camState === 'busy') initGestures(); }, 4000);
         return false;
     } finally { camStarting = false; }

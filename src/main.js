@@ -28,12 +28,8 @@ function boot() {
     unlockAudioOnFirstGesture();
     setPhotoCountCallback(syncModeUI);
 
-    let photosStarted = false;
-    const ensurePhotos = () => {
-        if (photosStarted) return;
-        photosStarted = true;
-        initPhotos();
-    };
+    // 首屏 JS 执行完后在拆礼物界面期间就静默渐进加载 10 张照片（仅 912KB），不抢占首屏 JS，拆开礼物时图已就绪
+    initPhotos();
 
     setDirectorCallbacks({ onStageChange: syncModeUI, onIntroComplete: syncModeUI });
     setGestureCallbacks({ onStatus: setGestureStatus, onDebug: setGestureDebug, onCameraState: setCameraVisualState, onGestureChange: syncModeUI });
@@ -44,14 +40,12 @@ function boot() {
         setupGiftEntry({
             skip: false,
             onEnter: () => {
-                ensurePhotos();
                 startDirectorIntro();
                 syncModeUI();
             },
         });
     } else {
         setupGiftEntry({ skip: true });
-        ensurePhotos();
         finishDirectorImmediately();
     }
 

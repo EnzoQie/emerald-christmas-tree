@@ -13,7 +13,6 @@ import { saveSnapshot } from '../core/capture.js';
 
 const $ = (id) => document.getElementById(id);
 const on = (id, ev, fn) => $(id)?.addEventListener(ev, fn);
-const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const WS_COLORS = [['ws-tree-core', 'treeCore'], ['ws-tree-mid', 'treeMid'], ['ws-tree-tip', 'treeTip'], ['ws-ribbon-1', 'ribbonPrimary'], ['ws-ribbon-2', 'ribbonSecondary']];
 const WS_TOGGLES = [['ws-show-ribbon2', 'ribbonSecondaryVisible'], ['ws-show-ornaments', 'ornamentsVisible'], ['ws-show-gifts', 'giftsVisible'], ['ws-always-photos', 'alwaysShowPhotos']];
@@ -25,7 +24,7 @@ let mobileDrawerOpen = false;
 let workshopOpen = false;
 
 export function initUI() {
-    for (const id of ['memory-controls', 'mem-index', 'greetings-overlay', 'greet-headline', 'greet-subline', 'floating-badges', 'webcam-wrapper', 'btn-cam-retry', 'status-info', 'debug-info', 'btn-camera', 'btn-audio', 'btn-workshop', 'workshop-panel', 'ws-toast', 'btn-toggle-expand', 'mobile-drawer', 'mb-expand-label', 'mb-expand', 'mb-cam', 'mb-drawer', 'md-music-toggle']) {
+    for (const id of ['memory-controls', 'mem-index', 'greetings-overlay', 'greet-headline', 'greet-subline', 'greet-signature', 'webcam-wrapper', 'btn-cam-retry', 'status-info', 'debug-info', 'btn-camera', 'btn-audio', 'btn-workshop', 'workshop-panel', 'ws-toast', 'btn-toggle-expand', 'mobile-drawer', 'mb-expand-label', 'mb-expand', 'mb-cam', 'mb-drawer', 'md-music-toggle']) {
         els[id] = $(id);
     }
     gestureButtons = Array.from(document.querySelectorAll('[data-sim-gesture]'));
@@ -34,9 +33,7 @@ export function initUI() {
     const g = STATE.friend.greeting;
     if (els['greet-headline']) els['greet-headline'].textContent = g.headline;
     if (els['greet-subline']) els['greet-subline'].textContent = g.subline;
-    if (els['floating-badges']) {
-        els['floating-badges'].innerHTML = g.badges.slice(0, 6).map((t, i) => `<div class="greet-badge b${i + 1}">${escapeHtml(t)}</div>`).join('');
-    }
+    if (els['greet-signature']) els['greet-signature'].textContent = g.signature || '-----Emanon';
 
     bindEvents();
     setAudioStateCallback(syncAudioUI);
@@ -70,7 +67,7 @@ export function setupGiftEntry({ skip = false, onEnter } = {}) {
         setTimeout(() => overlay.classList.add('hidden'), 720);
         try { if (wantMusic) setAudioEnabled(true); } catch {}
         try { onEnter?.(); } catch {}
-        if (wantCamera) { setTimeout(() => { try { initGestures(); } catch {} }, 60); }
+        if (wantCamera) { try { void initGestures(); } catch {} }
     };
 
     window.__GIFT_ENTRY_READY = true;

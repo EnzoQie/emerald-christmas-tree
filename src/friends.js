@@ -8,7 +8,7 @@ export const DEFAULT_FRIEND = {
     greeting: {
         headline: '愿这个冬天的星光与温暖，始终落在你温柔的眉眼间。',
         subline: '祝你 Merry Christmas，平安喜乐，岁岁常欢愉，万事皆胜意。',
-        badges: ['✦ 温暖心愿', '✦ 平安喜乐', '✦ 冬日星辰', '✦ 治愈时刻', '✦ 节日欢愉', '✦ 岁岁年年'],
+        signature: '-----Emanon',
     },
     photos: [
         { src: './assets/photos/04-gongzhangsanmu.jpg', title: '弓长三木', focusY: 0.25 },
@@ -31,7 +31,7 @@ export const FRIENDS = {
         greeting: {
             headline: '小明，愿这棵翡翠圣诞树的星光，照亮你新年的每一天。',
             subline: '谢谢你这一年的陪伴，祝你 Merry Christmas，永远开心自由、万事顺遂！',
-            badges: ['✦ 专属星愿', '✦ 圣诞快乐', '✦ 岁岁常欢愉', '✦ 永远热忱', '✦ 平安顺遂', '✦ 友谊长存'],
+            signature: '-----Emanon',
         },
         photos: [],
     },
@@ -48,7 +48,7 @@ export function resolveFriendProfile(search = typeof location !== 'undefined' ? 
         greeting: {
             headline: c?.greeting?.headline || g.headline,
             subline: c?.greeting?.subline || g.subline,
-            badges: Array.isArray(c?.greeting?.badges) && c.greeting.badges.length ? [...c.greeting.badges] : [...g.badges],
+            signature: c?.greeting?.signature || g.signature,
         },
         photos: Array.isArray(c?.photos) && c.photos.length ? [...c.photos] : [...DEFAULT_FRIEND.photos],
     };

@@ -49,19 +49,46 @@ export function stepActivePhoto(delta) {
     return getActivePhotoMeta();
 }
 
-export async function initPhotos() {
-    mainGroup.add(photoGroup);
+let photosDonePromise = Promise.resolve();
+export function waitForPhotos(maxWaitMs = 2500) {
+    return Promise.race([photosDonePromise, new Promise((r) => setTimeout(r, maxWaitMs))]);
+}
+
+export function initPhotos() {
+    if (!photoGroup.parent) mainGroup.add(photoGroup);
     const list = STATE.friend?.photos || [];
-    const results = await Promise.all(
-        list.map((p, i) => (p?.src ? loadSrgbCanvas(p.src).then((c) => ({ c, title: p.title || `回忆 #${i + 1}`, id: `friend-${i}`, focusY: p.focusY })).catch(() => null) : null))
-    );
-    let loaded = 0;
-    for (const r of results) {
-        if (r && addPolaroidMesh(r.c, r.title, r.id, false, r.focusY)) loaded++;
+    if (!list.length) {
+        BUILTIN_SCENES.forEach((s, i) => addPolaroidMesh(drawIllustration(s), s.title, `builtin-${i}`, false, 0.5, i));
+        layoutPhotos();
+        onCountChangeCb?.(photoItems.length);
+        photosDonePromise = Promise.resolve();
+        return photosDonePromise;
     }
-    if (loaded === 0) BUILTIN_SCENES.forEach((s, i) => addPolaroidMesh(drawIllustration(s), s.title, `builtin-${i}`, false, 0.5));
-    layoutPhotos();
-    onCountChangeCb?.(photoItems.length);
+
+    // 渐进式逐张上树：加载完 1 张立刻挂 1 张（自动按原序排列 + 失败自动重试 1 次），绝不因单张慢导致整棵树无图
+    let loaded = 0;
+    const tasks = list.map((p, i) => {
+        if (!p?.src) return Promise.resolve();
+        return loadSrgbCanvasWithRetry(p.src, 1)
+            .then((c) => {
+                if (addPolaroidMesh(c, p.title || `回忆 #${i + 1}`, `friend-${i}`, false, p.focusY, i)) {
+                    loaded++;
+                    photoItems.sort((a, b) => a.orderIdx - b.orderIdx);
+                    layoutPhotos();
+                    onCountChangeCb?.(photoItems.length);
+                }
+            })
+            .catch(() => {});
+    });
+
+    photosDonePromise = Promise.all(tasks).then(() => {
+        if (loaded === 0) {
+            BUILTIN_SCENES.forEach((s, i) => addPolaroidMesh(drawIllustration(s), s.title, `builtin-${i}`, false, 0.5, i));
+            layoutPhotos();
+            onCountChangeCb?.(photoItems.length);
+        }
+    });
+    return photosDonePromise;
 }
 
 const BUILTIN_SCENES = [
@@ -186,7 +213,7 @@ function createPolaroidCardTexture(src, title, focusY = 0.2) {
     return tex;
 }
 
-function addPolaroidMesh(sourceCanvas, title, id, doLayout = true, focusY = 0.2) {
+function addPolaroidMesh(sourceCanvas, title, id, doLayout = true, focusY = 0.2, orderIdx = photoItems.length) {
     if (photoItems.length >= CONFIG.photos.maxCount) return false;
     if (!sharedPolaroidGeo) sharedPolaroidGeo = new THREE.BoxGeometry(1.80, 2.40, 0.055);
     if (!sharedPolaroidEdgeMat) sharedPolaroidEdgeMat = new THREE.MeshStandardMaterial({ color: 0xc9ae70, roughness: 0.4, metalness: 0.55 });
@@ -199,12 +226,21 @@ function addPolaroidMesh(sourceCanvas, title, id, doLayout = true, focusY = 0.2)
     photoGroup.add(group);
 
     photoItems.push({
-        id, group, title: title || `回忆 #${photoItems.length + 1}`,
+        id, group, orderIdx, title: title || `回忆 #${photoItems.length + 1}`,
         posTree: new THREE.Vector3(), posGalaxy: new THREE.Vector3(),
         baseScale: 0.85, orbitAngle: 0, orbitRadius: 15, orbitY: 0, wasFocused: false, returnTimer: 0,
     });
     if (doLayout) { layoutPhotos(); onCountChangeCb?.(photoItems.length); }
     return true;
+}
+
+async function loadSrgbCanvasWithRetry(src, retries = 1) {
+    try { return await loadSrgbCanvas(src); }
+    catch (err) {
+        if (retries <= 0) throw err;
+        await new Promise((r) => setTimeout(r, 400));
+        return loadSrgbCanvas(src + (src.includes('?') ? '&' : '?') + 'r=' + Date.now());
+    }
 }
 
 async function loadSrgbCanvas(src) {
