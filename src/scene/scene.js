@@ -6,8 +6,8 @@ import { EffectComposer } from '../../vendor/three/addons/postprocessing/EffectC
 import { RenderPass } from '../../vendor/three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from '../../vendor/three/addons/postprocessing/UnrealBloomPass.js';
 import { RoomEnvironment } from '../../vendor/three/addons/environments/RoomEnvironment.js';
-import { CONFIG, STATE, getEffectiveEffects } from '../config.js?v=13';
-import { createOrbitControls } from '../core/orbit-camera.js?v=13';
+import { CONFIG, STATE, getEffectiveEffects } from '../config.js?v=14';
+import { createOrbitControls } from '../core/orbit-camera.js?v=14';
 
 export let scene, camera, renderer, composer, bloomPass, controls, mainGroup, floorMaterial;
 export const clock = new THREE.Clock();
@@ -76,10 +76,12 @@ export function initScene() {
     skyQuad.renderOrder = -1000;
     scene.add(skyQuad);
 
-    // PBR 环境贴图与三点灯光
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    pmrem.dispose();
+    // PBR 环境贴图与三点灯光（兼容低端移动 WebView，异常时静默降级）
+    try {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        pmrem.dispose();
+    } catch {}
 
     scene.add(new THREE.AmbientLight(0xffffff, 0.55));
     innerLight = new THREE.PointLight(0xffd088, 2.8, 32);

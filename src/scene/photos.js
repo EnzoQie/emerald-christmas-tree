@@ -2,8 +2,8 @@
  * 拍立得记忆碎片系统（好友专属照片 sRGB 规整 / 8 张离线冬日插画 / 轻盈缓慢收回）
  */
 import * as THREE from '../../vendor/three/core/three.module.js';
-import { CONFIG, STATE, getEffectiveEffects, damp } from '../config.js?v=13';
-import { mainGroup, camera, controls, renderer } from './scene.js?v=13';
+import { CONFIG, STATE, getEffectiveEffects, damp } from '../config.js?v=14';
+import { mainGroup, camera, controls, renderer } from './scene.js?v=14';
 
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const _invMatrix = new THREE.Matrix4(), _camFwd = new THREE.Vector3(), _focusW = new THREE.Vector3();

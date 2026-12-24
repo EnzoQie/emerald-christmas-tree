@@ -1,15 +1,15 @@
 /**
  * 翡翠星愿 UI HUD 控制器（表驱动绑定 · 零重复样板 · 缓存 DOM 节点列表）
  */
-import { STATE, getEffectiveEffects, patchCustomEffects, saveCustomEffectsToLocal, clearSavedCustomEffects } from '../config.js?v=13';
-import { applySceneEffects } from '../scene/scene.js?v=13';
-import { applyTreeEffects } from '../scene/tree.js?v=13';
-import { applySnowEffects } from '../scene/snow.js?v=13';
-import { finishDirectorImmediately } from '../scene/director.js?v=13';
-import { getActivePhotoMeta, stepActivePhoto, getPhotoCount } from '../scene/photos.js?v=13';
-import { initGestures, stopGestures, triggerPinchPhotoAction } from '../core/gestures.js?v=13';
-import { toggleAudio, setAudioEnabled, playChime, setAudioStateCallback } from '../core/audio.js?v=13';
-import { saveSnapshot } from '../core/capture.js?v=13';
+import { STATE, getEffectiveEffects, patchCustomEffects, saveCustomEffectsToLocal, clearSavedCustomEffects } from '../config.js?v=14';
+import { applySceneEffects } from '../scene/scene.js?v=14';
+import { applyTreeEffects } from '../scene/tree.js?v=14';
+import { applySnowEffects } from '../scene/snow.js?v=14';
+import { finishDirectorImmediately } from '../scene/director.js?v=14';
+import { getActivePhotoMeta, stepActivePhoto, getPhotoCount } from '../scene/photos.js?v=14';
+import { initGestures, stopGestures, triggerPinchPhotoAction } from '../core/gestures.js?v=14';
+import { toggleAudio, setAudioEnabled, playChime, setAudioStateCallback } from '../core/audio.js?v=14';
+import { saveSnapshot } from '../core/capture.js?v=14';
 
 const $ = (id) => document.getElementById(id);
 const on = (id, ev, fn) => $(id)?.addEventListener(ev, fn);
@@ -58,16 +58,34 @@ export function setupGiftEntry({ skip = false, onEnter } = {}) {
     if (tag && STATE.friend?.id && STATE.friend.id !== 'default') tag.textContent = STATE.friend.brandTitle;
 
     let entered = false;
-    on('btn-gift-enter', 'click', () => {
+    const doEnter = (opts) => {
         if (entered) return;
         entered = true;
-        if ($('entry-opt-music')?.checked) setAudioEnabled(true);
-        if ($('entry-opt-camera')?.checked) initGestures();
+        window.__GIFT_ENTRY_READY = true;
+        const wantMusic = opts ? opts.music : Boolean($('entry-opt-music')?.checked);
+        const wantCamera = opts ? opts.camera : Boolean($('entry-opt-camera')?.checked);
+        // 先立即收起礼盒遮罩并启动开场，再安全开启音乐与摄像头，确保任何移动端权限弹窗都不会卡住进入
         overlay.classList.add('leaving');
         document.body.classList.remove('gift-entry-open');
         setTimeout(() => overlay.classList.add('hidden'), 720);
-        onEnter?.();
-    });
+        try { if (wantMusic) setAudioEnabled(true); } catch {}
+        try { onEnter?.(); } catch {}
+        if (wantCamera) { setTimeout(() => { try { initGestures(); } catch {} }, 60); }
+    };
+
+    window.__GIFT_ENTRY_READY = true;
+    if (window.__GIFT_ENTER_REQUESTED) {
+        const req = window.__GIFT_ENTER_REQUESTED;
+        window.__GIFT_ENTER_REQUESTED = null;
+        doEnter(req);
+        return;
+    }
+
+    const btn = $('btn-gift-enter');
+    if (btn) {
+        btn.addEventListener('click', (e) => { e.preventDefault(); doEnter(); });
+        btn.addEventListener('touchend', (e) => { e.preventDefault(); doEnter(); }, { passive: false });
+    }
 }
 
 export function applyAllVisualEffects(persist = true) {

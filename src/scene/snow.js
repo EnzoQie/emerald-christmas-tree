@@ -2,8 +2,8 @@
  * 飘雪与深空星海背景（100% GPU Vertex Shader 飘雪物理，每帧 CPU O(1) 零缓冲上传）
  */
 import * as THREE from '../../vendor/three/core/three.module.js';
-import { CONFIG, getEffectiveEffects } from '../config.js?v=13';
-import { scene } from './scene.js?v=13';
+import { CONFIG, getEffectiveEffects } from '../config.js?v=14';
+import { scene } from './scene.js?v=14';
 
 export const SNOW_AREA = { x: 88, y: 58, z: 62 };
 

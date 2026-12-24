@@ -5,7 +5,7 @@
  *   3. 若 <audio> 因浏览器策略/MIME/Range 受限未能出声，自动无缝回落 Web Audio decodeAudioData 循环播放
  *   4. 保留全部交互风铃音效（兼容无头 Node 测试环境）
  */
-import { STATE } from '../config.js?v=13';
+import { STATE } from '../config.js?v=14';
 
 const FIXED_BGM_SRC = './assets/music/christmas-bgm.mp3?v=3';
 const CHIMES = {

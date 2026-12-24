@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#061a16">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23061a16'/%3E%3Cpath d='M16 4l3.2 7.6L27 12.6l-5.8 5.1 1.8 8.1L16 21.4l-6.9 4.4 1.8-8.1L4.9 12.6l7.8-1z' fill='%23f0cf85'/%3E%3C/svg%3E">
-    <link rel="stylesheet" href="./styles/studio.css?v=13">
+    <link rel="stylesheet" href="./styles/studio.css?v=14">
 </head>
 <body class="gift-entry-open">
     <script src="./src/ui/file-guard.js"></script>
@@ -146,6 +146,30 @@
     </section>
 
     <audio id="bgm-audio" src="./assets/music/christmas-bgm.mp3?v=3" preload="auto" loop playsinline></audio>
-    <script type="module" src="./src/main.js?v=13"></script>
+    <script>
+        // 移动端零等待提前响应：即使 3D 引擎仍在弱网加载中，点击拆礼物也会立刻反馈并解锁音频，加载完成自动进入
+        (function () {
+            var btn = document.getElementById('btn-gift-enter');
+            if (!btn) return;
+            var triggerEarly = function (e) {
+                if (window.__GIFT_ENTRY_READY || window.__GIFT_ENTER_REQUESTED) return;
+                if (e && e.type === 'touchend') e.preventDefault();
+                var mEl = document.getElementById('entry-opt-music');
+                var cEl = document.getElementById('entry-opt-camera');
+                var m = !!(mEl && mEl.checked);
+                var c = !!(cEl && cEl.checked);
+                window.__GIFT_ENTER_REQUESTED = { music: m, camera: c };
+                btn.textContent = '正在点亮翡翠星光…';
+                btn.style.opacity = '0.88';
+                if (m) {
+                    var a = document.getElementById('bgm-audio');
+                    if (a) { a.volume = 0.72; a.play().catch(function () {}); }
+                }
+            };
+            btn.addEventListener('click', triggerEarly);
+            btn.addEventListener('touchend', triggerEarly, { passive: false });
+        })();
+    </script>
+    <script type="module" src="./src/main.js?v=14"></script>
 </body>
 </html>

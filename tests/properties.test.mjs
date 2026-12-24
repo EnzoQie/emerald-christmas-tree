@@ -15,16 +15,16 @@ import * as THREE from '../vendor/three/core/three.module.js';
 import {
     CONFIG, STATE, damp, getEffectiveEffects, patchCustomEffects,
     clearSavedCustomEffects, applyQuality,
-} from '../src/config.js?v=13';
-import { resolveFriendProfile, DEFAULT_FRIEND } from '../src/friends.js?v=13';
-import { setAudioEnabled, toggleAudio, playChime } from '../src/core/audio.js?v=13';
-import { renderSnapshotCanvas } from '../src/core/capture.js?v=13';
-import { createOrbitControls } from '../src/core/orbit-camera.js?v=13';
-import { classifyGesture, createGestureTracker } from '../src/core/gestures.js?v=13';
-import { evaluateDirectorAt } from '../src/scene/director.js?v=13';
-import { sampleOrnamentHeight } from '../src/scene/tree.js?v=13';
-import { wrapSnowY, SNOW_AREA } from '../src/scene/snow.js?v=13';
-import { photoItems, safeModIndex, stepActivePhoto, computeCoverCrop, PHOTO_DAMP } from '../src/scene/photos.js?v=13';
+} from '../src/config.js?v=14';
+import { resolveFriendProfile, DEFAULT_FRIEND } from '../src/friends.js?v=14';
+import { setAudioEnabled, toggleAudio, playChime } from '../src/core/audio.js?v=14';
+import { renderSnapshotCanvas } from '../src/core/capture.js?v=14';
+import { createOrbitControls, createHandRotator } from '../src/core/orbit-camera.js?v=14';
+import { classifyGesture, createGestureTracker } from '../src/core/gestures.js?v=14';
+import { evaluateDirectorAt } from '../src/scene/director.js?v=14';
+import { sampleOrnamentHeight } from '../src/scene/tree.js?v=14';
+import { wrapSnowY, SNOW_AREA } from '../src/scene/snow.js?v=14';
+import { photoItems, safeModIndex, stepActivePhoto, computeCoverCrop, PHOTO_DAMP } from '../src/scene/photos.js?v=14';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -515,5 +515,39 @@ test('Prop B8 [Invariant: Polaroid cover-crop]: preserves exact aspect ratio, fu
         assert.ok(Math.abs(c2.dw / c2.dh - sw / sh) < 1e-10);
         assert.ok(c2.dx <= padX + 1e-9 && c2.dy <= padTop + 1e-9);
         assert.ok(c2.dx + c2.dw >= padX + bw - 1e-9 && c2.dy + c2.dh >= padTop + bh - 1e-9);
+    }
+});
+
+test('Prop A11 [Bug: Hand swipe limited & snaps back]: createHandRotator rotates 360+ without snap-back on release/re-entry', () => {
+    const rng = makeRng(2111);
+    for (let trial = 0; trial < 40; trial++) {
+        const rot = { x: 0, y: 0 };
+        const rotator = createHandRotator();
+        const dt = 1 / 60;
+
+        // Repeated right swipes with hand lifts + re-entry at left edge must exceed 360° (2π) and never snap back to 0
+        for (let swipe = 0; swipe < 3; swipe++) {
+            const startX = rand(rng, -0.55, -0.35);
+            const endX = rand(rng, 0.35, 0.55);
+            const beforeReentryY = rot.y;
+            // First frame back into camera anchors without jump
+            rotator.step({ rotation: rot, hand: { detected: true, x: startX, y: 0 }, active: true, spinSpeed: 0, dt });
+            assert.ok(Math.abs(rot.y - beforeReentryY) < 1e-9, 're-entering camera must not snap rotation');
+
+            const steps = 12;
+            for (let s = 1; s <= steps; s++) {
+                const x = startX + ((endX - startX) * s) / steps;
+                rotator.step({ rotation: rot, hand: { detected: true, x, y: 0 }, active: true, spinSpeed: 0, dt });
+            }
+            const afterSwipeY = rot.y;
+            assert.ok(afterSwipeY > beforeReentryY + 2.0, 'right swipe must accumulate positive rotation');
+
+            // Remove hand for 1 second -> must coast forward & stay near/above afterSwipeY (never snap back to 0!)
+            for (let f = 0; f < 60; f++) {
+                rotator.step({ rotation: rot, hand: { detected: false, x: 0, y: 0 }, active: true, spinSpeed: 0, dt });
+            }
+            assert.ok(rot.y >= afterSwipeY - 1e-9, `hand removal snapped back: ${afterSwipeY} -> ${rot.y}`);
+        }
+        assert.ok(rot.y > Math.PI * 2, `expected >360 deg (2π) cumulative rotation, got ${rot.y}`);
     }
 });

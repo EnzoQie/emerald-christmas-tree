@@ -1,17 +1,19 @@
 /**
  * 翡翠星愿（专属好友礼物精简版）主入口
  */
-import { CONFIG, STATE, applyQuality, parseInitialParams, getEffectiveEffects, patchCustomEffects, damp } from './config.js?v=13';
-import { initScene, composer, controls, mainGroup, clock, updateScene } from './scene/scene.js?v=13';
-import { createTreeSystem, updateTreeSystem } from './scene/tree.js?v=13';
-import { createSnowAndStars, updateSnowAndStars } from './scene/snow.js?v=13';
-import { initPhotos, updatePhotos, setPhotoCountCallback } from './scene/photos.js?v=13';
-import { unlockAudioOnFirstGesture } from './core/audio.js?v=13';
-import { setDirectorCallbacks, prepareDirectorStandby, startDirectorIntro, finishDirectorImmediately, updateDirector } from './scene/director.js?v=13';
-import { setGestureCallbacks } from './core/gestures.js?v=13';
-import { initUI, setupGiftEntry, syncBrandUI, syncModeUI, setGestureStatus, setGestureDebug, setCameraVisualState, applyAllVisualEffects } from './ui/ui.js?v=13';
+import { CONFIG, STATE, applyQuality, parseInitialParams, getEffectiveEffects, patchCustomEffects, damp } from './config.js?v=14';
+import { initScene, composer, controls, mainGroup, clock, updateScene } from './scene/scene.js?v=14';
+import { createTreeSystem, updateTreeSystem } from './scene/tree.js?v=14';
+import { createSnowAndStars, updateSnowAndStars } from './scene/snow.js?v=14';
+import { initPhotos, updatePhotos, setPhotoCountCallback } from './scene/photos.js?v=14';
+import { unlockAudioOnFirstGesture } from './core/audio.js?v=14';
+import { setDirectorCallbacks, prepareDirectorStandby, startDirectorIntro, finishDirectorImmediately, updateDirector } from './scene/director.js?v=14';
+import { setGestureCallbacks } from './core/gestures.js?v=14';
+import { initUI, setupGiftEntry, syncBrandUI, syncModeUI, setGestureStatus, setGestureDebug, setCameraVisualState, applyAllVisualEffects } from './ui/ui.js?v=14';
+import { createHandRotator } from './core/orbit-camera.js?v=14';
 
 let demoMode = false, demoTimer = 0, demoStep = 0, lastUiSync = 0;
+const handRotator = createHandRotator();
 
 function boot() {
     const tier = applyQuality();
@@ -66,15 +68,16 @@ function boot() {
 
 function updateRotation(dt) {
     const fx = getEffectiveEffects();
-    if (STATE.mode === 'GALAXY' && STATE.hand.detected) {
-        const k = damp(3.2, dt);
-        STATE.rotation.y += (STATE.hand.x * Math.PI * 1.1 - STATE.rotation.y) * k;
-        STATE.rotation.x += (STATE.hand.y * Math.PI * 0.22 - STATE.rotation.x) * k;
-    } else if (!STATE.userControllingCamera) {
-        const spin = STATE.mode === 'MEMORY' ? 0.06 : STATE.introRunning ? 0.42 : STATE.expansion > 0.4 ? 0.16 : 0.28;
-        STATE.rotation.y += spin * fx.spinSpeedScale * dt;
-        STATE.rotation.x += (0 - STATE.rotation.x) * damp(2.2, dt);
-    }
+    const spin = (STATE.mode === 'MEMORY' ? 0.06 : STATE.introRunning ? 0.42 : STATE.expansion > 0.4 ? 0.16 : 0.28) * fx.spinSpeedScale;
+    const handActive = !STATE.introRunning && (STATE.mode === 'GALAXY' || STATE.expansion > 0.25) && STATE.mode !== 'MEMORY';
+    handRotator.step({
+        rotation: STATE.rotation,
+        hand: STATE.hand,
+        active: handActive,
+        spinSpeed: spin,
+        userControlling: STATE.userControllingCamera,
+        dt,
+    });
     mainGroup.rotation.set(STATE.rotation.x, STATE.rotation.y, 0);
 }
 
