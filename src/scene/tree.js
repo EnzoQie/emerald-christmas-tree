@@ -2,8 +2,8 @@
  * 翡翠绿色 3D 圣诞树核心引擎（全 GPU 粒子/丝带/装饰球形变，每帧 CPU O(1) 零矩阵上传）
  */
 import * as THREE from '../../vendor/three/core/three.module.js';
-import { CONFIG, STATE, getEffectiveEffects } from '../config.js?v=14';
-import { mainGroup, camera, scene } from './scene.js?v=14';
+import { CONFIG, STATE, getEffectiveEffects } from '../config.js';
+import { mainGroup, camera, scene } from './scene.js';
 
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const TRAIL_COUNT = 120;

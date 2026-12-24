@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STATE } from '../src/config.js?v=14';
-import { classifyGesture, createGestureTracker, triggerPinchPhotoAction } from '../src/core/gestures.js?v=14';
-import { photoItems } from '../src/scene/photos.js?v=14';
+import { STATE } from '../src/config.js';
+import { classifyGesture, createGestureTracker, triggerPinchPhotoAction } from '../src/core/gestures.js';
+import { photoItems } from '../src/scene/photos.js';
 
 function makeHand({ scale = 1, fingersUp = [false, false, false, false], pinchRatio = 0.9, vSpreadRatio = 0.2, backOfHand = false }) {
     const lm = Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.8 }));

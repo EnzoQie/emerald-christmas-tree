@@ -1,8 +1,8 @@
 /**
  * 导出高清无 UI 留念图（翡翠星夜背景 + WebGL 画面 + Merry Christmas）
  */
-import { getEffectiveEffects } from '../config.js?v=14';
-import { composer as defaultComposer, renderer as defaultRenderer } from '../scene/scene.js?v=14';
+import { getEffectiveEffects } from '../config.js';
+import { composer as defaultComposer, renderer as defaultRenderer } from '../scene/scene.js';
 
 export function renderSnapshotCanvas({
     gl = defaultRenderer?.domElement,

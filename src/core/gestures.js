@@ -1,9 +1,9 @@
 /**
  * MediaPipe 4 大核心手势引擎（全离线 vendor 模型 · 零堆分配分类器 · 捏住放大/松开收回状态机）
  */
-import { CONFIG, STATE } from '../config.js?v=14';
-import { stepActivePhoto, getPhotoCount, getActivePhotoMeta } from '../scene/photos.js?v=14';
-import { playChime } from './audio.js?v=14';
+import { CONFIG, STATE } from '../config.js';
+import { stepActivePhoto, getPhotoCount, getActivePhotoMeta } from '../scene/photos.js';
+import { playChime } from './audio.js';
 
 const WASM_PATH = './vendor/mediapipe/wasm';
 const MODEL_PATH = './vendor/hand_landmarker.task';
@@ -50,7 +50,8 @@ function updateCamState(nextState, extra = '') {
 
 async function ensureModelLoaded() {
     if (handLandmarker) return true;
-    const MP = await import('../../vendor/mediapipe/vision_bundle.mjs');
+    const mpUrl = new URL('./vendor/mediapipe/vision_bundle.mjs', typeof document !== 'undefined' ? document.baseURI : import.meta.url).href;
+    const MP = await import(mpUrl);
     const vision = await MP.FilesetResolver.forVisionTasks(WASM_PATH);
     const make = (delegate) => ({ baseOptions: { modelAssetPath: MODEL_PATH, delegate }, runningMode: 'VIDEO', numHands: 1 });
     try { handLandmarker = await MP.HandLandmarker.createFromOptions(vision, make('GPU')); }

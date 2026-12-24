@@ -5,9 +5,9 @@
  *   3. 若 <audio> 因浏览器策略/MIME/Range 受限未能出声，自动无缝回落 Web Audio decodeAudioData 循环播放
  *   4. 保留全部交互风铃音效（兼容无头 Node 测试环境）
  */
-import { STATE } from '../config.js?v=14';
+import { STATE } from '../config.js';
 
-const FIXED_BGM_SRC = './assets/music/christmas-bgm.mp3?v=3';
+const FIXED_BGM_SRC = './assets/music/christmas-bgm.m4a?v=1';
 const CHIMES = {
     bloom:    { notes: [72, 76, 79, 84, 88], dur: 1.9, vol: 0.14, step: 0.065 },
     expand:   { notes: [67, 71, 74, 79],     dur: 1.2, vol: 0.12, step: 0.045 },
@@ -25,7 +25,7 @@ function getBgmElement() {
     if (typeof document !== 'undefined') {
         const el = document.getElementById('bgm-audio');
         if (el) {
-            el.loop = true; el.volume = 0.72; el.preload = 'auto';
+            el.loop = true; el.volume = 0.72;
             el.addEventListener('canplay', () => { if (STATE.audioEnabled && !isBgmPlaying()) tryPlayHtmlAudio(); });
             el.addEventListener('error', () => { if (STATE.audioEnabled) startWebAudioFallback(); });
             bgmEl = el;
@@ -33,7 +33,7 @@ function getBgmElement() {
         }
     }
     if (typeof Audio !== 'undefined') {
-        const a = Object.assign(new Audio(FIXED_BGM_SRC), { loop: true, volume: 0.72, preload: 'auto' });
+        const a = Object.assign(new Audio(FIXED_BGM_SRC), { loop: true, volume: 0.72, preload: 'metadata' });
         a.addEventListener('canplay', () => { if (STATE.audioEnabled && !isBgmPlaying()) tryPlayHtmlAudio(); });
         a.addEventListener('error', () => { if (STATE.audioEnabled) startWebAudioFallback(); });
         bgmEl = a;
@@ -130,8 +130,9 @@ export function setAudioStateCallback(cb) { onAudioStateCb = cb; }
 
 export function unlockAudioOnFirstGesture() {
     if (typeof document === 'undefined') return;
-    // 在拆礼物界面即预缓冲 BGM，点击瞬间立即可播
-    getBgmElement();
+    // 3D 引擎就绪后再轻量预载音频元数据，绝不抢占首屏 JS 带宽
+    const el = getBgmElement();
+    if (el && el.preload === 'none') { el.preload = 'metadata'; }
     const resume = () => {
         if (ctx?.state === 'suspended') ctx.resume().catch(() => {});
         if (STATE.audioEnabled && !isBgmPlaying()) tryPlayHtmlAudio();

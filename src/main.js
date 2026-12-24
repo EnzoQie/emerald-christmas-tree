@@ -1,16 +1,16 @@
 /**
  * 翡翠星愿（专属好友礼物精简版）主入口
  */
-import { CONFIG, STATE, applyQuality, parseInitialParams, getEffectiveEffects, patchCustomEffects, damp } from './config.js?v=14';
-import { initScene, composer, controls, mainGroup, clock, updateScene } from './scene/scene.js?v=14';
-import { createTreeSystem, updateTreeSystem } from './scene/tree.js?v=14';
-import { createSnowAndStars, updateSnowAndStars } from './scene/snow.js?v=14';
-import { initPhotos, updatePhotos, setPhotoCountCallback } from './scene/photos.js?v=14';
-import { unlockAudioOnFirstGesture } from './core/audio.js?v=14';
-import { setDirectorCallbacks, prepareDirectorStandby, startDirectorIntro, finishDirectorImmediately, updateDirector } from './scene/director.js?v=14';
-import { setGestureCallbacks } from './core/gestures.js?v=14';
-import { initUI, setupGiftEntry, syncBrandUI, syncModeUI, setGestureStatus, setGestureDebug, setCameraVisualState, applyAllVisualEffects } from './ui/ui.js?v=14';
-import { createHandRotator } from './core/orbit-camera.js?v=14';
+import { CONFIG, STATE, applyQuality, parseInitialParams, getEffectiveEffects, patchCustomEffects, damp } from './config.js';
+import { initScene, composer, controls, mainGroup, clock, updateScene } from './scene/scene.js';
+import { createTreeSystem, updateTreeSystem } from './scene/tree.js';
+import { createSnowAndStars, updateSnowAndStars } from './scene/snow.js';
+import { initPhotos, updatePhotos, setPhotoCountCallback } from './scene/photos.js';
+import { unlockAudioOnFirstGesture } from './core/audio.js';
+import { setDirectorCallbacks, prepareDirectorStandby, startDirectorIntro, finishDirectorImmediately, updateDirector } from './scene/director.js';
+import { setGestureCallbacks } from './core/gestures.js';
+import { initUI, setupGiftEntry, syncBrandUI, syncModeUI, setGestureStatus, setGestureDebug, setCameraVisualState, applyAllVisualEffects } from './ui/ui.js';
+import { createHandRotator } from './core/orbit-camera.js';
 
 let demoMode = false, demoTimer = 0, demoStep = 0, lastUiSync = 0;
 const handRotator = createHandRotator();
@@ -27,7 +27,13 @@ function boot() {
     initUI();
     unlockAudioOnFirstGesture();
     setPhotoCountCallback(syncModeUI);
-    initPhotos();
+
+    let photosStarted = false;
+    const ensurePhotos = () => {
+        if (photosStarted) return;
+        photosStarted = true;
+        initPhotos();
+    };
 
     setDirectorCallbacks({ onStageChange: syncModeUI, onIntroComplete: syncModeUI });
     setGestureCallbacks({ onStatus: setGestureStatus, onDebug: setGestureDebug, onCameraState: setCameraVisualState, onGestureChange: syncModeUI });
@@ -35,9 +41,17 @@ function boot() {
     if (demoMode) document.body.classList.add('ui-hidden');
     if (opts.autoIntro && !demoMode) {
         prepareDirectorStandby();
-        setupGiftEntry({ skip: false, onEnter: () => { startDirectorIntro(); syncModeUI(); } });
+        setupGiftEntry({
+            skip: false,
+            onEnter: () => {
+                ensurePhotos();
+                startDirectorIntro();
+                syncModeUI();
+            },
+        });
     } else {
         setupGiftEntry({ skip: true });
+        ensurePhotos();
         finishDirectorImmediately();
     }
 

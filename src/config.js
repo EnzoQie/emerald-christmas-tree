@@ -1,7 +1,7 @@
 /**
  * 翡翠星愿圣诞树全局配置、缓存生效参数与帧率无关阻尼函数
  */
-import { resolveFriendProfile } from './friends.js?v=14';
+import { resolveFriendProfile } from './friends.js';
 
 const STORAGE_KEY = 'emerald-gift-tree:custom:v1';
 
