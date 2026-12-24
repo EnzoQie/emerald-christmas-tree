@@ -85,44 +85,68 @@ export function createOrbitControls(camera, domElement, opts = {}) {
 }
 
 /**
- * 360° 无限相对横移手势旋转器：
- *   - 按手掌相对位移 Δx 累加旋转，移开手后平滑惯性滑行并停留在当前朝向，绝不回弹到原点
- *   - 再次伸手从当前角度无缝续转，支持任意多圈 360° 旋转；手停在左右边缘也可缓慢续转
+ * 360° 丝滑阻尼相对横移手势旋转器：
+ *   - 双级阻尼：先平滑 30fps MediaPipe 坐标消除抖动，再将相对位移柔和累加到 targetY，
+ *     每帧 60/120Hz 丝滑追随 targetY（限速防猛甩、移开手原地柔停不回弹、可无限 360° 续转）
  */
 export function createHandRotator() {
-    let prevX = null, prevY = null, velY = 0, targetX = 0;
+    let smoothX = null, smoothY = null, targetY = null, targetX = 0, velY = 0;
     return {
-        reset() { prevX = null; prevY = null; velY = 0; },
+        reset() { smoothX = null; smoothY = null; velY = 0; },
         step({ rotation, hand, active, spinSpeed = 0, userControlling = false, dt = 1 / 60 }) {
+            if (targetY === null) targetY = rotation.y;
+
             if (active && hand?.detected) {
-                if (prevX !== null) {
-                    const dx = hand.x - prevX, dy = hand.y - prevY;
-                    if (Number.isFinite(dx) && Math.abs(dx) < 0.38) {
-                        const deltaY = dx * Math.PI * 1.65;
-                        rotation.y += deltaY;
-                        if (dt > 0.001) velY = velY * 0.55 + (deltaY / dt) * 0.45;
+                if (smoothX === null) {
+                    // 伸手入镜首帧直接锚定，零跳变、绝不回弹
+                    smoothX = hand.x;
+                    smoothY = hand.y;
+                    targetY = rotation.y;
+                    velY = 0;
+                } else {
+                    const prevX = smoothX, prevY = smoothY;
+                    const sK = damp(9.5, dt);
+                    smoothX += (hand.x - smoothX) * sK;
+                    smoothY += (hand.y - smoothY) * sK;
+
+                    const dx = smoothX - prevX, dy = smoothY - prevY;
+                    if (Number.isFinite(dx) && Math.abs(dx) > 0.002 && Math.abs(dx) < 0.25) {
+                        const deltaY = Math.max(-0.10, Math.min(0.10, dx * Math.PI * 0.68));
+                        targetY += deltaY;
+                        if (dt > 0.001) {
+                            const instVel = Math.max(-1.2, Math.min(1.2, deltaY / dt));
+                            velY = velY * 0.78 + instVel * 0.22;
+                        }
+                    } else {
+                        velY *= Math.exp(-6.0 * dt);
                     }
-                    if (Number.isFinite(dy) && Math.abs(dy) < 0.38) {
-                        targetX = Math.max(-0.38, Math.min(0.38, targetX + dy * 0.55));
+                    if (Number.isFinite(dy) && Math.abs(dy) < 0.25) {
+                        targetX = Math.max(-0.28, Math.min(0.28, targetX + dy * 0.32));
                     }
                 }
-                const edge = Math.abs(hand.x) - 0.62;
+                // 边缘温柔续转：手停在画面最左/最右边缘时以柔和速度继续 360° 旋转
+                const edge = Math.abs(smoothX) - 0.68;
                 if (edge > 0) {
-                    const edgeVel = Math.sign(hand.x) * (edge / 0.38) * 1.65;
-                    rotation.y += edgeVel * dt;
-                    velY = velY * 0.8 + edgeVel * 0.2;
+                    const edgeVel = Math.sign(smoothX) * (edge / 0.32) * 0.55;
+                    targetY += edgeVel * dt;
+                    velY = velY * 0.88 + edgeVel * 0.12;
                 }
-                prevX = hand.x; prevY = hand.y;
-                rotation.x += (targetX - rotation.x) * damp(5.0, dt);
+                const maxStep = 2.6 * Math.max(dt, 0.001);
+                const stepY = (targetY - rotation.y) * damp(3.4, dt);
+                rotation.y += Math.max(-maxStep, Math.min(maxStep, stepY));
+                rotation.x += (targetX - rotation.x) * damp(3.6, dt);
             } else {
-                prevX = null; prevY = null;
-                if (Math.abs(velY) > 0.01) {
-                    rotation.y += velY * dt;
-                    velY *= Math.exp(-3.2 * dt);
+                smoothX = null; smoothY = null;
+                if (Math.abs(velY) > 0.012) {
+                    targetY += velY * dt;
+                    velY *= Math.exp(-4.0 * dt);
                 } else {
                     velY = 0;
-                    if (!userControlling) rotation.y += spinSpeed * dt;
+                    if (!userControlling) targetY += spinSpeed * dt;
                 }
+                const maxStep = 2.6 * Math.max(dt, 0.001);
+                const stepY = (targetY - rotation.y) * damp(3.4, dt);
+                rotation.y += Math.max(-maxStep, Math.min(maxStep, stepY));
                 targetX += (0 - targetX) * damp(1.8, dt);
                 rotation.x += (targetX - rotation.x) * damp(2.2, dt);
             }

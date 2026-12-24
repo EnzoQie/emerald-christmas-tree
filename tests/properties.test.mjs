@@ -518,35 +518,38 @@ test('Prop B8 [Invariant: Polaroid cover-crop]: preserves exact aspect ratio, fu
     }
 });
 
-test('Prop A11 [Bug: Hand swipe limited & snaps back]: createHandRotator rotates 360+ without snap-back on release/re-entry', () => {
+test('Prop A11 [Bug: Hand swipe limited, snaps back, or whips too fast]: createHandRotator smoothly rotates 360+ with capped velocity and zero snap-back', () => {
     const rng = makeRng(2111);
     for (let trial = 0; trial < 40; trial++) {
         const rot = { x: 0, y: 0 };
         const rotator = createHandRotator();
         const dt = 1 / 60;
 
-        // Repeated right swipes with hand lifts + re-entry at left edge must exceed 360° (2π) and never snap back to 0
-        for (let swipe = 0; swipe < 3; swipe++) {
-            const startX = rand(rng, -0.55, -0.35);
-            const endX = rand(rng, 0.35, 0.55);
+        for (let swipe = 0; swipe < 4; swipe++) {
+            const startX = rand(rng, -0.58, -0.40);
+            const endX = rand(rng, 0.40, 0.58);
             const beforeReentryY = rot.y;
-            // First frame back into camera anchors without jump
             rotator.step({ rotation: rot, hand: { detected: true, x: startX, y: 0 }, active: true, spinSpeed: 0, dt });
             assert.ok(Math.abs(rot.y - beforeReentryY) < 1e-9, 're-entering camera must not snap rotation');
 
-            const steps = 12;
+            const steps = 24;
             for (let s = 1; s <= steps; s++) {
+                const prevY = rot.y;
                 const x = startX + ((endX - startX) * s) / steps;
                 rotator.step({ rotation: rot, hand: { detected: true, x, y: 0 }, active: true, spinSpeed: 0, dt });
+                const angVel = Math.abs(rot.y - prevY) / dt;
+                assert.ok(angVel <= 2.65, `rotation whipped too fast/rough: ${angVel.toFixed(2)} rad/s`);
             }
             const afterSwipeY = rot.y;
-            assert.ok(afterSwipeY > beforeReentryY + 2.0, 'right swipe must accumulate positive rotation');
+            assert.ok(afterSwipeY > beforeReentryY + 0.45, 'right swipe must accumulate smooth positive rotation');
 
-            // Remove hand for 1 second -> must coast forward & stay near/above afterSwipeY (never snap back to 0!)
             for (let f = 0; f < 60; f++) {
+                const prevY = rot.y;
                 rotator.step({ rotation: rot, hand: { detected: false, x: 0, y: 0 }, active: true, spinSpeed: 0, dt });
+                assert.ok(Math.abs(rot.y - prevY) / dt <= 2.65, 'release coast must stay gentle');
             }
             assert.ok(rot.y >= afterSwipeY - 1e-9, `hand removal snapped back: ${afterSwipeY} -> ${rot.y}`);
+            assert.ok(rot.y > beforeReentryY + 1.2, 'swipe + velvet settle must turn meaningfully');
         }
         assert.ok(rot.y > Math.PI * 2, `expected >360 deg (2π) cumulative rotation, got ${rot.y}`);
     }
