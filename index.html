@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>翡翠星愿 · 3D 翡翠圣诞树</title>
+    <meta name="description" content="这是一份礼物：一棵会下雪的 3D 翡翠圣诞树，支持手机与电脑打开、手势交互与拍立得回忆。">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="这是一份礼物 · 翡翠星愿 3D 圣诞树">
+    <meta property="og:description" content="点击拆开这份冬日限定心意，开启音乐与手势体验会下雪的 3D 翡翠圣诞树。">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#061a16">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23061a16'/%3E%3Cpath d='M16 4l3.2 7.6L27 12.6l-5.8 5.1 1.8 8.1L16 21.4l-6.9 4.4 1.8-8.1L4.9 12.6l7.8-1z' fill='%23f0cf85'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="./styles/studio.css?v=12">
+</head>
+<body class="gift-entry-open">
+    <script src="./src/ui/file-guard.js"></script>
+    <div id="canvas-container"></div>
+
+    <!-- 开场前礼物拆封交互层 -->
+    <div id="gift-entry" class="gift-entry" role="dialog" aria-modal="true" aria-labelledby="gift-entry-title">
+        <div class="gift-card">
+            <div class="gift-seal" aria-hidden="true">✦</div>
+            <div class="gift-tag" id="gift-entry-tag">冬日限定心意</div>
+            <h1 class="gift-title" id="gift-entry-title">这是一份礼物</h1>
+            <p class="gift-desc">为你准备了一棵会下雪的 3D 翡翠圣诞树，开启声音与手势体验更完整。</p>
+            <div class="gift-options">
+                <label class="gift-option" for="entry-opt-camera">
+                    <span class="gift-opt-info"><strong>📷 允许打开摄像头</strong><small>开启后可用手势展开星环、捏合查看回忆</small></span>
+                    <input type="checkbox" id="entry-opt-camera" checked><span class="gift-switch" aria-hidden="true"></span>
+                </label>
+                <label class="gift-option" for="entry-opt-music">
+                    <span class="gift-opt-info"><strong>♪ 允许打开音乐</strong><small>同步奏响圣诞配乐与星尘交互音效</small></span>
+                    <input type="checkbox" id="entry-opt-music" checked><span class="gift-switch" aria-hidden="true"></span>
+                </label>
+            </div>
+            <button type="button" class="gift-enter-btn" id="btn-gift-enter">拆开礼物 · 开启体验</button>
+            <p class="gift-footnote">摄像头与音乐进入后随时可在右上角开关</p>
+        </div>
+    </div>
+
+    <header id="top-bar" class="hud-el">
+        <div class="top-actions desktop-only">
+            <button class="hud-btn" id="btn-workshop" type="button" title="微调翡翠松针、丝带、光效与飘雪 (E)">🎨 效果微调</button>
+            <button class="hud-btn" id="btn-camera" type="button" title="开启/关闭摄像头手势控制">✋ 手势</button>
+            <button class="hud-btn" id="btn-audio" type="button" title="开启/关闭背景音乐与音效 (M)">♪ 音乐</button>
+            <button class="hud-btn" id="btn-save" type="button" title="保存高清无 UI 圣诞树留念图">⬇ 存图</button>
+        </div>
+    </header>
+
+    <aside id="workshop-panel" class="workshop-panel hud-el" aria-label="翡翠圣诞树效果微调">
+        <div class="workshop-head">
+            <div><div class="workshop-title">🎨 翡翠圣诞树微调</div><div class="workshop-sub">实时微调松针层次、红金丝带、辉光与飘雪</div></div>
+            <button class="mini-close" id="btn-workshop-close" type="button">×</button>
+        </div>
+        <div class="workshop-body">
+            <div class="ws-section">
+                <div class="ws-label">翡翠松针与丝带色阶</div>
+                <div class="ws-color-grid">
+                    <label class="ws-color-item"><span>树核深绿</span><input type="color" id="ws-tree-core"></label>
+                    <label class="ws-color-item"><span>松针主绿</span><input type="color" id="ws-tree-mid"></label>
+                    <label class="ws-color-item"><span>枝尖浅绿</span><input type="color" id="ws-tree-tip"></label>
+                    <label class="ws-color-item"><span>暖金丝带</span><input type="color" id="ws-ribbon-1"></label>
+                    <label class="ws-color-item"><span>绯红丝带</span><input type="color" id="ws-ribbon-2"></label>
+                </div>
+            </div>
+            <div class="ws-section">
+                <div class="ws-label">装饰元素开关</div>
+                <div class="ws-toggle-grid">
+                    <label class="ws-toggle"><input type="checkbox" id="ws-show-ribbon2"><span>绯红副丝带</span></label>
+                    <label class="ws-toggle"><input type="checkbox" id="ws-show-ornaments"><span>装饰球与蝴蝶结</span></label>
+                    <label class="ws-toggle"><input type="checkbox" id="ws-show-gifts"><span>树底精致礼盒</span></label>
+                    <label class="ws-toggle"><input type="checkbox" id="ws-always-photos"><span>树态常驻拍立得</span></label>
+                </div>
+            </div>
+            <div class="ws-section">
+                <div class="ws-label">光效与物理参数</div>
+                <div class="ws-slider-row"><span>辉光强度</span><input type="range" id="ws-bloom" min="0" max="110" value="44"><span id="ws-bloom-val">44%</span></div>
+                <div class="ws-slider-row"><span>粒子大小</span><input type="range" id="ws-psize" min="50" max="170" value="100"><span id="ws-psize-val">100%</span></div>
+                <div class="ws-slider-row"><span>飘雪速度</span><input type="range" id="ws-snow-speed" min="0" max="240" value="100"><span id="ws-snow-speed-val">100%</span></div>
+                <div class="ws-slider-row"><span>飘雪浓度</span><input type="range" id="ws-snow-opacity" min="0" max="150" value="100"><span id="ws-snow-opacity-val">100%</span></div>
+                <div class="ws-slider-row"><span>自转速度</span><input type="range" id="ws-spin-speed" min="0" max="280" value="100"><span id="ws-spin-speed-val">100%</span></div>
+            </div>
+        </div>
+        <div class="workshop-footer"><button class="hud-btn hud-btn-ghost" id="btn-ws-reset" type="button">恢复翡翠默认</button></div>
+        <div class="ws-toast" id="ws-toast">修改会自动保存在当前浏览器</div>
+    </aside>
+
+    <div id="memory-controls" class="memory-controls hidden hud-el">
+        <div class="memory-bar">
+            <button id="mem-prev" type="button" title="上一张 (←)">‹</button>
+            <span id="mem-index">1 / 10</span>
+            <button id="mem-next" type="button" title="下一张 (→)">›</button>
+            <span class="bar-divider"></span>
+            <button id="mem-zoom-out" type="button" title="缩小">−</button>
+            <button id="mem-zoom-in" type="button" title="放大">＋</button>
+            <span class="bar-divider"></span>
+            <button id="mem-close" type="button" title="退出拍立得查看">×</button>
+        </div>
+    </div>
+
+    <div id="greetings-overlay" class="greetings-overlay hidden">
+        <div class="floating-badges" id="floating-badges" aria-hidden="true"></div>
+        <div class="greetings-center"><h2 id="greet-headline"></h2><p id="greet-subline"></p></div>
+        <div class="greetings-toolbar hud-el"><button class="g-pill" id="btn-greet-exit" type="button">退出祝福</button></div>
+    </div>
+
+    <div id="webcam-wrapper" class="hud-el cam-hidden camera-off">
+        <video id="webcam" autoplay playsinline webkit-playsinline muted></video>
+        <button id="btn-cam-retry" class="cam-retry hidden" type="button">重试摄像头</button>
+        <div id="debug-info">—</div>
+        <div class="webcam-meta"><span class="cam-status-dot"></span><span id="status-info">手势未开启</span></div>
+    </div>
+
+    <footer id="bottom-dock" class="hud-el desktop-only">
+        <div class="quick-pill-row">
+            <button class="quick-pill" id="btn-toggle-expand" type="button">✦ 展开星环</button>
+            <button class="quick-pill" id="btn-view-memory" type="button">🖼 浏览拍立得</button>
+            <button class="quick-pill" id="btn-open-greetings" type="button">✌ 祝福贺卡</button>
+        </div>
+        <div class="gesture-guide-bar" aria-label="四大手势交互指南（支持直接点击体验）">
+            <div class="guide-heading"><span class="guide-title">手势</span><span class="guide-sub">指南</span></div>
+            <button class="gesture-item" data-sim-gesture="open" type="button"><span class="g-icon">🖐️</span><span class="g-text"><strong>张开手掌</strong><small>展开璀璨星环</small></span></button>
+            <button class="gesture-item" data-sim-gesture="fist" type="button"><span class="g-icon">✊</span><span class="g-text"><strong>握紧拳头</strong><small>聚拢成圣诞树</small></span></button>
+            <button class="gesture-item" data-sim-gesture="pinch" type="button"><span class="g-icon">🤏</span><span class="g-text"><strong>捏合看图</strong><small>捏住放大 · 松开收回</small></span></button>
+            <button class="gesture-item" data-sim-gesture="vsign" type="button"><span class="g-icon">✌️</span><span class="g-text"><strong>比耶手势</strong><small>开启专属祝福</small></span></button>
+        </div>
+    </footer>
+
+    <nav id="mobile-bar" class="hud-el" aria-label="移动端快捷工具条">
+        <button class="mbtn" id="mb-expand" type="button"><b>🎄</b><span id="mb-expand-label">展开星环</span></button>
+        <button class="mbtn" id="mb-memory" type="button"><b>🖼</b><span>切拍立得</span></button>
+        <button class="mbtn" id="mb-cam" type="button"><b>📷</b><span>手势</span></button>
+        <button class="mbtn" id="mb-drawer" type="button"><b>⚙</b><span>更多</span></button>
+    </nav>
+
+    <section id="mobile-drawer" class="mobile-drawer hud-el" aria-label="移动端控制面板">
+        <div class="drawer-handle"></div>
+        <div class="drawer-grid">
+            <button class="drawer-btn" id="md-workshop" type="button">🎨 效果微调</button>
+            <button class="drawer-btn" id="md-music-toggle" type="button">♪ 开启音乐</button>
+            <button class="drawer-btn" id="md-greetings" type="button">✌ 祝福贺卡</button>
+            <button class="drawer-btn" id="md-save" type="button">⬇ 保存留念图</button>
+        </div>
+    </section>
+
+    <script type="module" src="./src/main.js?v=12"></script>
+</body>
+</html>
