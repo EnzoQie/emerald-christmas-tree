@@ -1,5 +1,5 @@
 import * as THREE from '../../vendor/three/core/three.module.js';
-import { damp } from '../config.js?v=12';
+import { damp } from '../config.js?v=13';
 
 /**
  * 零依赖帧率无关阻尼轨道相机控制器（支持鼠标拖拽/滚轮、触控单指旋转/双指缩放）

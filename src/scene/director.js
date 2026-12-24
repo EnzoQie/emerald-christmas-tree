@@ -1,10 +1,10 @@
 /**
  * 7.2 秒「雪花召唤」开场导演状态机（严格单调连续 buildProgress / treeOpacity，无阶段跳变）
  */
-import { CONFIG, STATE } from '../config.js?v=12';
-import { resetIntroTrail } from './tree.js?v=12';
-import { triggerSnowBurst } from './snow.js?v=12';
-import { playChime } from '../core/audio.js?v=12';
+import { CONFIG, STATE } from '../config.js?v=13';
+import { resetIntroTrail } from './tree.js?v=13';
+import { triggerSnowBurst } from './snow.js?v=13';
+import { playChime } from '../core/audio.js?v=13';
 
 let elapsed = 0;
 const fired = new Set();

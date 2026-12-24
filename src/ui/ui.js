@@ -1,15 +1,15 @@
 /**
  * 翡翠星愿 UI HUD 控制器（表驱动绑定 · 零重复样板 · 缓存 DOM 节点列表）
  */
-import { STATE, getEffectiveEffects, patchCustomEffects, saveCustomEffectsToLocal, clearSavedCustomEffects } from '../config.js?v=12';
-import { applySceneEffects } from '../scene/scene.js?v=12';
-import { applyTreeEffects } from '../scene/tree.js?v=12';
-import { applySnowEffects } from '../scene/snow.js?v=12';
-import { finishDirectorImmediately } from '../scene/director.js?v=12';
-import { getActivePhotoMeta, stepActivePhoto, getPhotoCount } from '../scene/photos.js?v=12';
-import { initGestures, stopGestures, triggerPinchPhotoAction } from '../core/gestures.js?v=12';
-import { toggleAudio, setAudioEnabled, playChime, setAudioStateCallback } from '../core/audio.js?v=12';
-import { saveSnapshot } from '../core/capture.js?v=12';
+import { STATE, getEffectiveEffects, patchCustomEffects, saveCustomEffectsToLocal, clearSavedCustomEffects } from '../config.js?v=13';
+import { applySceneEffects } from '../scene/scene.js?v=13';
+import { applyTreeEffects } from '../scene/tree.js?v=13';
+import { applySnowEffects } from '../scene/snow.js?v=13';
+import { finishDirectorImmediately } from '../scene/director.js?v=13';
+import { getActivePhotoMeta, stepActivePhoto, getPhotoCount } from '../scene/photos.js?v=13';
+import { initGestures, stopGestures, triggerPinchPhotoAction } from '../core/gestures.js?v=13';
+import { toggleAudio, setAudioEnabled, playChime, setAudioStateCallback } from '../core/audio.js?v=13';
+import { saveSnapshot } from '../core/capture.js?v=13';
 
 const $ = (id) => document.getElementById(id);
 const on = (id, ev, fn) => $(id)?.addEventListener(ev, fn);

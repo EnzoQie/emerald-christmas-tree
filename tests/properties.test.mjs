@@ -15,16 +15,16 @@ import * as THREE from '../vendor/three/core/three.module.js';
 import {
     CONFIG, STATE, damp, getEffectiveEffects, patchCustomEffects,
     clearSavedCustomEffects, applyQuality,
-} from '../src/config.js?v=12';
-import { resolveFriendProfile, DEFAULT_FRIEND } from '../src/friends.js?v=12';
-import { setAudioEnabled, toggleAudio, playChime } from '../src/core/audio.js?v=12';
-import { renderSnapshotCanvas } from '../src/core/capture.js?v=12';
-import { createOrbitControls } from '../src/core/orbit-camera.js?v=12';
-import { classifyGesture, createGestureTracker } from '../src/core/gestures.js?v=12';
-import { evaluateDirectorAt } from '../src/scene/director.js?v=12';
-import { sampleOrnamentHeight } from '../src/scene/tree.js?v=12';
-import { wrapSnowY, SNOW_AREA } from '../src/scene/snow.js?v=12';
-import { photoItems, safeModIndex, stepActivePhoto, computeCoverCrop, PHOTO_DAMP } from '../src/scene/photos.js?v=12';
+} from '../src/config.js?v=13';
+import { resolveFriendProfile, DEFAULT_FRIEND } from '../src/friends.js?v=13';
+import { setAudioEnabled, toggleAudio, playChime } from '../src/core/audio.js?v=13';
+import { renderSnapshotCanvas } from '../src/core/capture.js?v=13';
+import { createOrbitControls } from '../src/core/orbit-camera.js?v=13';
+import { classifyGesture, createGestureTracker } from '../src/core/gestures.js?v=13';
+import { evaluateDirectorAt } from '../src/scene/director.js?v=13';
+import { sampleOrnamentHeight } from '../src/scene/tree.js?v=13';
+import { wrapSnowY, SNOW_AREA } from '../src/scene/snow.js?v=13';
+import { photoItems, safeModIndex, stepActivePhoto, computeCoverCrop, PHOTO_DAMP } from '../src/scene/photos.js?v=13';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 

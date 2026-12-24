@@ -1,9 +1,9 @@
 /**
  * MediaPipe 4 大核心手势引擎（全离线 vendor 模型 · 零堆分配分类器 · 捏住放大/松开收回状态机）
  */
-import { CONFIG, STATE } from '../config.js?v=12';
-import { stepActivePhoto, getPhotoCount, getActivePhotoMeta } from '../scene/photos.js?v=12';
-import { playChime } from './audio.js?v=12';
+import { CONFIG, STATE } from '../config.js?v=13';
+import { stepActivePhoto, getPhotoCount, getActivePhotoMeta } from '../scene/photos.js?v=13';
+import { playChime } from './audio.js?v=13';
 
 const WASM_PATH = './vendor/mediapipe/wasm';
 const MODEL_PATH = './vendor/hand_landmarker.task';

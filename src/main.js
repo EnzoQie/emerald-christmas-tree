@@ -1,15 +1,15 @@
 /**
  * 翡翠星愿（专属好友礼物精简版）主入口
  */
-import { CONFIG, STATE, applyQuality, parseInitialParams, getEffectiveEffects, patchCustomEffects, damp } from './config.js?v=12';
-import { initScene, composer, controls, mainGroup, clock, updateScene } from './scene/scene.js?v=12';
-import { createTreeSystem, updateTreeSystem } from './scene/tree.js?v=12';
-import { createSnowAndStars, updateSnowAndStars } from './scene/snow.js?v=12';
-import { initPhotos, updatePhotos, setPhotoCountCallback } from './scene/photos.js?v=12';
-import { unlockAudioOnFirstGesture } from './core/audio.js?v=12';
-import { setDirectorCallbacks, prepareDirectorStandby, startDirectorIntro, finishDirectorImmediately, updateDirector } from './scene/director.js?v=12';
-import { setGestureCallbacks } from './core/gestures.js?v=12';
-import { initUI, setupGiftEntry, syncBrandUI, syncModeUI, setGestureStatus, setGestureDebug, setCameraVisualState, applyAllVisualEffects } from './ui/ui.js?v=12';
+import { CONFIG, STATE, applyQuality, parseInitialParams, getEffectiveEffects, patchCustomEffects, damp } from './config.js?v=13';
+import { initScene, composer, controls, mainGroup, clock, updateScene } from './scene/scene.js?v=13';
+import { createTreeSystem, updateTreeSystem } from './scene/tree.js?v=13';
+import { createSnowAndStars, updateSnowAndStars } from './scene/snow.js?v=13';
+import { initPhotos, updatePhotos, setPhotoCountCallback } from './scene/photos.js?v=13';
+import { unlockAudioOnFirstGesture } from './core/audio.js?v=13';
+import { setDirectorCallbacks, prepareDirectorStandby, startDirectorIntro, finishDirectorImmediately, updateDirector } from './scene/director.js?v=13';
+import { setGestureCallbacks } from './core/gestures.js?v=13';
+import { initUI, setupGiftEntry, syncBrandUI, syncModeUI, setGestureStatus, setGestureDebug, setCameraVisualState, applyAllVisualEffects } from './ui/ui.js?v=13';
 
 let demoMode = false, demoTimer = 0, demoStep = 0, lastUiSync = 0;
 

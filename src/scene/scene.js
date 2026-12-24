@@ -6,8 +6,8 @@ import { EffectComposer } from '../../vendor/three/addons/postprocessing/EffectC
 import { RenderPass } from '../../vendor/three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from '../../vendor/three/addons/postprocessing/UnrealBloomPass.js';
 import { RoomEnvironment } from '../../vendor/three/addons/environments/RoomEnvironment.js';
-import { CONFIG, STATE, getEffectiveEffects } from '../config.js?v=12';
-import { createOrbitControls } from '../core/orbit-camera.js?v=12';
+import { CONFIG, STATE, getEffectiveEffects } from '../config.js?v=13';
+import { createOrbitControls } from '../core/orbit-camera.js?v=13';
 
 export let scene, camera, renderer, composer, bloomPass, controls, mainGroup, floorMaterial;
 export const clock = new THREE.Clock();
